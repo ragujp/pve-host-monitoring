@@ -1,0 +1,36 @@
+services:
+  node_exporter:
+    image: prom/node-exporter:latest
+    container_name: node_exporter
+    restart: unless-stopped
+    network_mode: host
+    pid: host
+    command:
+      - '--path.rootfs=/host'
+      - '--collector.filesystem.mount-points-exclude=^/(dev|proc|sys|run|var/lib/docker/.+|var/lib/lxcfs/.+)($|/)'
+      - '--collector.filesystem.fs-types-exclude=^(autofs|binfmt_misc|bpf|cgroup2?|configfs|debugfs|devpts|devtmpfs|fusectl|hugetlbfs|mqueue|nsfs|overlay|proc|procfs|pstore|rpc_pipefs|securityfs|sysfs|tracefs)$'
+    volumes:
+      - /:/host:ro,rslave
+
+  pve_exporter:
+    image: prompve/prometheus-pve-exporter:latest
+    container_name: pve_exporter
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - /opt/proxmox-exporters/pve.yml:/etc/prometheus/pve.yml:ro
+    command:
+      - '--config.file=/etc/prometheus/pve.yml'
+      - '--web.listen-address=0.0.0.0:9221'
+
+  smartctl_exporter:
+    image: prometheuscommunity/smartctl-exporter:latest
+    container_name: smartctl_exporter
+    restart: unless-stopped
+    network_mode: host
+    privileged: true
+    volumes:
+      - /dev:/dev:ro
+      - /run/udev:/run/udev:ro
+    command:
+      - '--web.listen-address=0.0.0.0:9633'
